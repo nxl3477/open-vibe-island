@@ -99,6 +99,38 @@ private struct ConditionalDrawingGroup: ViewModifier {
     }
 }
 
+private struct SessionRowAccessibilityModifier: ViewModifier {
+    let enabled: Bool
+    let label: String
+    let value: String?
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        if enabled {
+            accessibleContent(content)
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder
+    private func accessibleContent(_ content: Content) -> some View {
+        let base = content
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(label))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction {
+                action()
+            }
+
+        if let value, value.isEmpty == false {
+            base.accessibilityValue(Text(value))
+        } else {
+            base
+        }
+    }
+}
+
 // MARK: - Main island view
 
 struct IslandPanelView: View {
@@ -501,6 +533,11 @@ struct IslandPanelView: View {
 
     @ViewBuilder
     private func sessionListContent(context: TimelineViewDefaultContext) -> some View {
+        let visibleSessions = Array(
+            model.islandListSessions.prefix(OverlayPanelController.maxVisibleSessionRowCount)
+        )
+        let hiddenSessionCount = max(0, model.islandListSessions.count - visibleSessions.count)
+
         VStack(spacing: 6) {
             if isNotificationMode, let session = model.activeIslandCardSession {
                 IslandSessionRow(
@@ -529,7 +566,7 @@ struct IslandPanelView: View {
                     .buttonStyle(.plain)
                 }
             } else {
-                ForEach(model.islandListSessions) { session in
+                ForEach(visibleSessions) { session in
                     IslandSessionRow(
                         session: session,
                         referenceDate: context.date,
@@ -541,6 +578,14 @@ struct IslandPanelView: View {
                         onAnswer: { model.answerQuestion(for: session.id, answer: $0) },
                         onJump: { model.jumpToSession(session) }
                     )
+                }
+
+                if hiddenSessionCount > 0 {
+                    Text(model.lang.t("island.sessionsHidden", hiddenSessionCount))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.42))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
                 }
             }
         }
@@ -1111,6 +1156,14 @@ private struct IslandSessionRow: View {
         )
         .modifier(ConditionalDrawingGroup(enabled: useDrawingGroup))
         .contentShape(RoundedRectangle(cornerRadius: isActionable ? 24 : 22, style: .continuous))
+        .modifier(
+            SessionRowAccessibilityModifier(
+                enabled: !isActionable,
+                label: session.spotlightHeadlineText,
+                value: rowAccessibilityValue,
+                action: handlePrimaryTap
+            )
+        )
         .onTapGesture(perform: handlePrimaryTap)
         .onHover { hovering in
             guard isInteractive else { return }
@@ -1130,6 +1183,20 @@ private struct IslandSessionRow: View {
             return actionableStatusTint.opacity(isHighlighted ? 0.45 : 0.28)
         }
         return isHighlighted ? .white.opacity(0.24) : .white.opacity(0.04)
+    }
+
+    private var rowAccessibilityValue: String? {
+        let components: [String] = [
+            session.spotlightPromptLineText ?? expandedPromptLineText,
+            session.spotlightActivityLineText ?? expandedActivityLineText,
+        ]
+        .compactMap { value in
+            guard let value else { return nil }
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        let value = components.joined(separator: ". ")
+        return value.isEmpty ? nil : value
     }
 
     private var actionableStatusTint: Color {

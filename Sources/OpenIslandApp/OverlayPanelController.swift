@@ -11,6 +11,7 @@ final class OverlayPanelController {
     private static let preferredNotificationPanelWidth: CGFloat = 620
     private static let openedContentWidthPadding: CGFloat = 28
     private static let openedContentBottomPadding: CGFloat = 0
+    private static let maximumSessionListPanelHeight: CGFloat = 500
     private static let maxVisibleSessionRows: Int = 6
     private static let openedRowSpacing: CGFloat = 6
     // Content padding (8) + scroll padding (4) + view chrome: outerBottomPadding (14) + header-content gap (12)
@@ -354,6 +355,14 @@ final class OverlayPanelController {
         )
     }
 
+    static func cappedSessionListPanelHeight(_ height: CGFloat) -> CGFloat {
+        min(height, Self.maximumSessionListPanelHeight)
+    }
+
+    static var maxVisibleSessionRowCount: Int {
+        Self.maxVisibleSessionRows
+    }
+
     private func closedSurfaceRect(for model: AppModel) -> NSRect? {
         guard let panel else {
             return nil
@@ -390,9 +399,15 @@ final class OverlayPanelController {
             let panelWidth = model.showsNotificationCard
                 ? notificationPanelWidth(for: screen)
                 : openedPanelWidth(for: screen)
+            let panelHeight = screen.notchSize.height
+                + openedContentHeight(for: model)
+                + Self.openedContentBottomPadding
+                + insets.bottom
             return CGSize(
                 width: panelWidth + Self.openedContentWidthPadding + (insets.horizontal * 2),
-                height: screen.notchSize.height + openedContentHeight(for: model) + Self.openedContentBottomPadding + insets.bottom
+                height: model.showsNotificationCard
+                    ? panelHeight
+                    : Self.cappedSessionListPanelHeight(panelHeight)
             )
         case .closed, .popping:
             return CGSize(

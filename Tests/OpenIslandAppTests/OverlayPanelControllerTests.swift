@@ -45,4 +45,11 @@ struct OverlayPanelControllerTests {
         #expect(!OverlayPanelController.shouldActivatePanel(for: .boot))
         #expect(!OverlayPanelController.shouldActivatePanel(for: nil))
     }
+
+    @MainActor
+    @Test
+    func sessionListPanelHeightIsCappedForScrollableLists() {
+        #expect(OverlayPanelController.cappedSessionListPanelHeight(460) == 460)
+        #expect(OverlayPanelController.cappedSessionListPanelHeight(502) == 500)
+    }
 }

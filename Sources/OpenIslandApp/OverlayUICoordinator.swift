@@ -394,7 +394,13 @@ final class OverlayUICoordinator {
                     preferredScreenID: self.preferredOverlayScreenID
                 )
             case .closed, .popping:
-                self.refreshOverlayPlacement()
+                self.overlayPanelController.ensurePanel(
+                    model: appModel,
+                    preferredScreenID: self.preferredOverlayScreenID
+                )
+                self.overlayPlacementDiagnostics = self.overlayPanelController.placementDiagnostics(
+                    preferredScreenID: self.preferredOverlayScreenID
+                )
             }
             self.harnessRuntimeMonitor?.recordMilestone("overlayPresented", message: snapshot.title)
         }

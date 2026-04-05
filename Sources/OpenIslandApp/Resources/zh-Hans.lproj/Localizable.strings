@@ -65,6 +65,7 @@
 
 /* Island Panel - Session List */
 "island.showAll" = "显示全部 %lld 个会话";
+"island.sessionsHidden" = "还有 %lld 个会话未显示";
 "island.collapseList" = "收起列表";
 "island.usageWaiting" = "等待用量数据";
 

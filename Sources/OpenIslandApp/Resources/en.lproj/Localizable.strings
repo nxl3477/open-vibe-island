@@ -65,6 +65,7 @@
 
 /* Island Panel - Session List */
 "island.showAll" = "Show all %lld sessions";
+"island.sessionsHidden" = "%lld sessions hidden";
 "island.collapseList" = "Collapse list";
 "island.usageWaiting" = "Usage waiting";
 

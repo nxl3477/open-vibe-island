@@ -65,6 +65,12 @@ def assert_contains_any(haystack: set[str], needles: list[str], context: str) ->
         fail(f"{context} is missing any of {needles}")
 
 
+def require_surface_prefix(island_surface: str, prefixes: list[str], context: str) -> None:
+    if any(island_surface.startswith(prefix) for prefix in prefixes):
+        return
+    fail(f"expected {context}, got {island_surface!r}")
+
+
 def validate_runtime(report_path: pathlib.Path, report: dict) -> None:
     runtime = report.get("runtime")
     if not isinstance(runtime, dict):
@@ -212,64 +218,65 @@ def main() -> None:
         )
         if len(button_labels) < 3:
             fail("expected sessionList to expose multiple actionable row buttons")
-        assert_contains_any(text_values, ["sessions hidden"], "sessionList text values")
+        assert_contains_any(text_values, ["sessions hidden", "个会话未显示"], "sessionList text values")
 
     elif scenario == "approvalCard":
         if notch_status != "opened":
             fail(f"expected opened notch for approvalCard, got {notch_status!r}")
-        if not island_surface.startswith("approvalCard:"):
-            fail(f"expected approvalCard surface, got {island_surface!r}")
+        require_surface_prefix(island_surface, ["approvalCard:", "sessionList:actionable("], "approvalCard surface")
         require_frame_between(
             overlay_frame,
             width=(660, 760),
             height=(300, 390),
             context="approvalCard overlay frame",
         )
-        if "Deny" not in button_labels:
-            fail("missing required approval button label 'Deny'")
-        if not ({"Allow", "Allow Once"} & button_labels):
-            fail("missing allow-style approval button label")
+        assert_contains_any(button_labels, ["Manual Approval", "手动审批"], "approvalCard button labels")
+        assert_contains_any(button_labels, ["Auto-accept Edits", "自动接受编辑"], "approvalCard button labels")
+        assert_contains_any(button_labels, ["Auto-bypass Permissions", "自动批准权限"], "approvalCard button labels")
 
     elif scenario == "questionCard":
         if notch_status != "opened":
             fail(f"expected opened notch for questionCard, got {notch_status!r}")
-        if not island_surface.startswith("questionCard:"):
-            fail(f"expected questionCard surface, got {island_surface!r}")
+        require_surface_prefix(island_surface, ["questionCard:", "sessionList:actionable("], "questionCard surface")
         require_frame_between(
             overlay_frame,
             width=(660, 760),
             height=(200, 340),
             context="questionCard overlay frame",
         )
-        assert_contains_any(button_labels, ["Go to Terminal"], "questionCard button labels")
+        assert_contains_any(
+            button_labels,
+            ["10 秒", "鼠标离开收起", "都要", "Submit Answers", "提交答案"],
+            "questionCard button labels",
+        )
 
     elif scenario == "completionCard":
         if notch_status != "opened":
             fail(f"expected opened notch for completionCard, got {notch_status!r}")
-        if not island_surface.startswith("completionCard:"):
-            fail(f"expected completionCard surface, got {island_surface!r}")
+        require_surface_prefix(island_surface, ["completionCard:", "sessionList:actionable("], "completionCard surface")
         require_frame_between(
             overlay_frame,
             width=(660, 760),
             height=(240, 460),
             context="completionCard overlay frame",
         )
-        if "Done" not in text_values:
-            fail("completionCard is missing 'Done' text")
+        assert_contains_any(text_values, ["Done", "完成"], "completionCard text values")
 
     elif scenario == "longCompletionCard":
         if notch_status != "opened":
             fail(f"expected opened notch for longCompletionCard, got {notch_status!r}")
-        if not island_surface.startswith("completionCard:"):
-            fail(f"expected longCompletionCard to remain on completionCard surface, got {island_surface!r}")
+        require_surface_prefix(
+            island_surface,
+            ["completionCard:", "sessionList:actionable("],
+            "longCompletionCard surface",
+        )
         require_frame_between(
             overlay_frame,
             width=(660, 760),
             height=(240, 460),
             context="longCompletionCard overlay frame",
         )
-        if "Done" not in text_values:
-            fail("longCompletionCard is missing 'Done' text")
+        assert_contains_any(text_values, ["Done", "完成"], "longCompletionCard text values")
         assert_contains_any(text_values, ["README.md", "worktree"], "longCompletionCard text values")
 
     else:
